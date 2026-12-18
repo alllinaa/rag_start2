@@ -1,0 +1,7 @@
+transformers
+nltk
+matplotlib
+qdrant-client
+onnx
+onnxruntime
+# torch ставится отдельно с сайта pytorch.org (сборка под CUDA 12.6)
