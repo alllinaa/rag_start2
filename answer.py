@@ -1,3 +1,4 @@
+"""answer.py"""
 """Ответ на письмо клиента: параметры заявки + поиск по каталогу + текст ответа.
 
   python answer.py                           – 3 примера (письма трудного теста), ответ по шаблону
@@ -21,9 +22,7 @@ import re
 import time
 
 from common import DATA, PROJECT, load_catalog, read_jsonl, save_text
-from encoder import Searcher
 from extract import FIELDS, extract_fields, extract_requirements
-from vector_db import COLLECTION, make_client, search_database
 
 LLM_NAME = "Qwen/Qwen2.5-1.5B-Instruct"
 
@@ -212,6 +211,8 @@ def evaluate_answers(how_many, searcher, client, catalog, llm, mode):
 
 
 if __name__ == "__main__":
+    from vector_db import COLLECTION, make_client, search_database
+    from encoder import Searcher
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--llm", action="store_true")

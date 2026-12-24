@@ -1,0 +1,31 @@
+{
+    "model": "cointegrated/rubert-tiny2",
+    "checkpoint": "runs/exp3_new_ep10/best.pt",
+    "onnx_file": "models/rubert_tiny2.onnx",
+    "opset": 17,
+    "inputs": {
+        "input_ids": "int64 [batch_size, sequence_length]",
+        "attention_mask": "int64 [batch_size, sequence_length]"
+    },
+    "output": {
+        "embeddings": "float32 [batch_size, 312]"
+    },
+    "dynamic_axes": [
+        "batch_size",
+        "sequence_length"
+    ],
+    "preprocessing": {
+        "tokenizer": "cointegrated/rubert-tiny2",
+        "padding": true,
+        "truncation": true,
+        "max_length": 256
+    },
+    "postprocessing": {
+        "pooling": "masked mean pooling",
+        "normalization": "L2 normalization",
+        "search": "cosine similarity",
+        "product_score": "maximum similarity across product chunks"
+    },
+    "tolerance": 0.001,
+    "max_absolute_difference": 1.6391277313232422e-07
+}

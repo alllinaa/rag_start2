@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+onnxruntime
+numpy
+transformers
+qdrant-client
+httpx
+pytest
+nltk
