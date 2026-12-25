@@ -12,11 +12,22 @@ services:
       - "8000:8000"
     environment:
       - QDRANT_URL=http://qdrant:6333
+      - LLM_URL=http://llm:8001
     depends_on:
       - qdrant
     volumes:
       - ./models:/app/models:ro
       - ./data:/app/data:ro
 
+  llm:
+    build:
+      context: .
+      dockerfile: llm_service/Dockerfile
+    ports:
+      - "8001:8001"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+
 volumes:
   qdrant_data:
+  hf_cache:

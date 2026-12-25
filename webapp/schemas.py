@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 class PredictRequest(BaseModel):
     letter: str = Field(..., min_length=10, max_length=5000)
     model: str = Field("onnx", pattern="^(onnx|bm25)$")
+    use_llm: bool = False
 
     @field_validator("letter")
     @classmethod

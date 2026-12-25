@@ -18,6 +18,10 @@ from answer import (
 from src.encoder_onnx import Searcher as ONNXSearcher
 from webapp.db import COLLECTION, make_client, ensure_database, search_database
 from webapp.schemas import PredictRequest, PredictResponse, ProductOut
+import os
+import httpx
+
+LLM_URL = os.getenv("LLM_URL", "http://llm:8001")
 
 MODEL_VERSION = "rubert-tiny2-exp3_new_ep10-onnx"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -84,12 +88,30 @@ def predict(req: PredictRequest):
         top = search_database(client, vector, top=3)
         model_version = MODEL_VERSION
 
-    answer_text = make_template_answer(fields, top)
+    reasons = None
+    if getattr(req, "use_llm", False):
+        from answer import SYSTEM_PROMPT, build_user_prompt, parse_reasons
+        user_prompt = build_user_prompt(req.letter, top)
+        try:
+            with httpx.Client(timeout=60) as hc:
+                r = hc.post(
+                    LLM_URL + "/generate",
+                    json={"system_prompt": SYSTEM_PROMPT, "user_prompt": user_prompt},
+                )
+                r.raise_for_status()
+                llm_text = r.json()["text"]
+            reasons = parse_reasons(llm_text, len(top))
+        except Exception as e:
+            logger.warning("LLM error: %s", e)
+            reasons = None
+
+    answer_text = make_template_answer(fields, top, reasons)
     problems = find_problems(answer_text, req.letter, top, catalog)
 
     elapsed_ms = (time.perf_counter() - started) * 1000
-    logger.info("predict: model=%s len=%d ms=%.2f problems=%d",
-                req.model, len(req.letter), elapsed_ms, len(problems))
+    logger.info("predict: model=%s use_llm=%s len=%d ms=%.2f problems=%d",
+                req.model, getattr(req, "use_llm", False),
+                len(req.letter), elapsed_ms, len(problems))
 
     return PredictResponse(
         fields=fields,
@@ -163,6 +185,7 @@ PAGE = """<!DOCTYPE html>
       <div class="models">
         <label><input type="radio" name="model" value="onnx" checked> Обученный ONNX-энкодер</label>
         <label><input type="radio" name="model" value="bm25"> Baseline BM25</label>
+        <label><input type="checkbox" id="use_llm"> Обоснования от LLM</label>
       </div>
       <button id="btn" onclick="send()">Обработать заявку →</button>
       <div class="err" id="err"></div>
@@ -207,6 +230,7 @@ function renderFields(fields, requirements, missing) {
 async function send() {
   const letter = document.getElementById("letter").value;
   const model = document.querySelector('input[name="model"]:checked').value;
+  const use_llm = document.getElementById("use_llm").checked;
   const err = document.getElementById("err");
   const btn = document.getElementById("btn");
   err.textContent = "";
@@ -220,7 +244,7 @@ async function send() {
     const res = await fetch("/predict", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({letter, model})
+      body: JSON.stringify({letter, model, use_llm})
     });
     if (!res.ok) {
       const e = await res.json();
